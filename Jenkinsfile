@@ -60,5 +60,21 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy Application') {
+            steps {
+                sh '''
+                    docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+
+                    docker rm -f space-science || true
+
+                    docker run -d \
+                        --name space-science \
+                        -p 8090:80 \
+                        --restart unless-stopped \
+                        ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
     }
 }
