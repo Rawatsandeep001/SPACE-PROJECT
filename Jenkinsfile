@@ -61,6 +61,20 @@ pipeline {
             }
         }
 
+        stage('Get Previous Image') {
+            steps {
+                script {
+                    env.PREVIOUS_IMAGE = sh(
+                        script: "docker inspect space-science --format '{{.Config.Image}}'",
+                        returnStdout: true,
+                        returnStatus: false
+                    ).trim()
+
+                    echo "Previous image: ${env.PREVIOUS_IMAGE}"
+                }
+            }
+        }
+
         stage('Deploy Application') {
             steps {
                 withCredentials([usernamePassword(
