@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: space-science
+  namespace: space-science
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: space-science
+  template:
+    metadata:
+      labels:
+        app: space-science
+    spec:
+      containers:
+        - name: space-science
+          image: 192.168.73.203:8082/space-science:14
+          ports:
+            - containerPort: 80
