@@ -9,6 +9,8 @@ spec:
     repoURL: https://github.com/Rawatsandeep001/SPACE-PROJECT.git
     targetRevision: main
     path: .
+    directory:
+      exclude: argocd-app.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: space-science
