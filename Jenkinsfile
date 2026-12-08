@@ -112,7 +112,7 @@ pipeline {
                     for i in $(seq 1 10); do
                         HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8090)
 
-                        if [ "$HTTP_STATUS" = "999" ]; then
+                        if [ "$HTTP_STATUS" = "200" ]; then
                             echo "Application is healthy! HTTP Status: $HTTP_STATUS"
                             exit 0
                         fi
