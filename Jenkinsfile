@@ -94,17 +94,18 @@ pipeline {
                     echo "Checking application health..."
 
                     for i in $(seq 1 10); do
-                        if curl -fsS http://localhost:8090; then
-                            echo "Application is healthy!"
+                        HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8090)
+
+                        if [ "$HTTP_STATUS" = "200" ]; then
+                            echo "Application is healthy! HTTP Status: $HTTP_STATUS"
                             exit 0
                         fi
 
-                        echo "Waiting for application to start..."
+                        echo "Attempt $i: Application not ready. HTTP Status: $HTTP_STATUS"
                         sleep 5
                     done
 
                     echo "Application health check failed!"
-                    docker logs space-science
                     exit 1
                 '''
             }
