@@ -4,7 +4,7 @@ metadata:
   name: space-science
   namespace: space-science
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels:
       app: space-science
