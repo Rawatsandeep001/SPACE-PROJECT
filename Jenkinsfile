@@ -46,7 +46,7 @@ pipeline {
 stage('Docker Push') {
     steps {
         withCredentials([usernamePassword(
-            credentialsId: 'nexus-credentials',
+            credentialsId: 'nexus-credential',
             usernameVariable: 'NEXUS_USER',
             passwordVariable: 'NEXUS_PASS'
         )]) {
