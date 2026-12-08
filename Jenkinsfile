@@ -42,12 +42,24 @@ pipeline {
             }
         }
 
-        stage('Docker Push') {
-            steps {
-                sh '''
-                    docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
-                '''
-            }
+        
+stage('Docker Push') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'nexus-credentials',
+            usernameVariable: 'NEXUS_USER',
+            passwordVariable: 'NEXUS_PASS'
+        )]) {
+            sh '''
+                echo "$NEXUS_PASS" | docker login "$DOCKER_REGISTRY" \
+                    -u "$NEXUS_USER" --password-stdin
+
+                docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+
+                docker logout "$DOCKER_REGISTRY"
+            '''
         }
     }
+}
+
 }
