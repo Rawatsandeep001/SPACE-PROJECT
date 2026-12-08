@@ -65,9 +65,11 @@ pipeline {
             steps {
                 script {
                     env.PREVIOUS_IMAGE = sh(
-                        script: "docker inspect space-science --format '{{.Config.Image}}'",
-                        returnStdout: true,
-                        returnStatus: false
+                        script: """
+                            docker inspect space-science \
+                            --format='{{.Config.Image}}' 2>/dev/null || true
+                        """,
+                        returnStdout: true
                     ).trim()
 
                     echo "Previous image: ${env.PREVIOUS_IMAGE}"
@@ -123,6 +125,35 @@ pipeline {
                     exit 1
                 '''
             }
+        }
+    }
+
+    post {
+        failure {
+            script {
+                if (env.PREVIOUS_IMAGE?.trim()) {
+                    echo "Rolling back to previous image: ${env.PREVIOUS_IMAGE}"
+
+                    sh '''
+                        docker rm -f space-science || true
+
+                        docker run -d \
+                            --name space-science \
+                            -p 8090:80 \
+                            --restart unless-stopped \
+                            "$PREVIOUS_IMAGE"
+                    '''
+
+                    echo "Rollback command completed."
+
+                } else {
+                    echo "No previous image available. Rollback skipped."
+                }
+            }
+        }
+
+        success {
+            echo 'Pipeline completed successfully!'
         }
     }
 }
