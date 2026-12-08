@@ -18,7 +18,7 @@ pipeline {
 
                     withSonarQubeEnv('SonarQube') {
                         sh """
-                            "\${scannerHome}/bin/sonar-scanner" \
+                            "${scannerHome}/bin/sonar-scanner" \
                             -Dsonar.projectKey=sonar-project \
                             -Dsonar.projectName=sonar-project \
                             -Dsonar.sources=space-science/upload
