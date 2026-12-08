@@ -63,17 +63,28 @@ pipeline {
 
         stage('Deploy Application') {
             steps {
-                sh '''
-                    docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+                withCredentials([usernamePassword(
+                    credentialsId: 'nexus-credential',
+                    usernameVariable: 'NEXUS_USER',
+                    passwordVariable: 'NEXUS_PASS'
+                )]) {
+                    sh '''
+                        echo "$NEXUS_PASS" | docker login "$DOCKER_REGISTRY" \
+                            -u "$NEXUS_USER" --password-stdin
 
-                    docker rm -f space-science || true
+                        docker pull ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
 
-                    docker run -d \
-                        --name space-science \
-                        -p 8090:80 \
-                        --restart unless-stopped \
-                        ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
-                '''
+                        docker logout "$DOCKER_REGISTRY"
+
+                        docker rm -f space-science || true
+
+                        docker run -d \
+                            --name space-science \
+                            -p 8090:80 \
+                            --restart unless-stopped \
+                            ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+                    '''
+                }
             }
         }
     }
