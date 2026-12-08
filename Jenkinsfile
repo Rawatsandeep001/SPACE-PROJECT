@@ -2,6 +2,11 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER_REGISTRY = '192.168.73.203:8082'
+        IMAGE_NAME = 'space-science'
+    }
+
     stages {
 
         stage('Git Checkout') {
@@ -25,6 +30,23 @@ pipeline {
                         """
                     }
                 }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build \
+                    -t ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} .
+                '''
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                sh '''
+                    docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
             }
         }
     }
