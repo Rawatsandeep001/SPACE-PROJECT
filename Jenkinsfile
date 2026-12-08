@@ -87,5 +87,27 @@ pipeline {
                 }
             }
         }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    echo "Checking application health..."
+
+                    for i in $(seq 1 10); do
+                        if curl -fsS http://localhost:8090; then
+                            echo "Application is healthy!"
+                            exit 0
+                        fi
+
+                        echo "Waiting for application to start..."
+                        sleep 5
+                    done
+
+                    echo "Application health check failed!"
+                    docker logs space-science
+                    exit 1
+                '''
+            }
+        }
     }
 }
