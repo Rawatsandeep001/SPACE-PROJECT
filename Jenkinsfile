@@ -1,13 +1,14 @@
+
 pipeline {
     agent any
 
     parameters {
-    booleanParam(
-        name: 'FORCE_ROLLBACK_TEST',
-        defaultValue: false,
-        description: 'Force one health-check failure to test automatic rollback'
-    )
-}
+        booleanParam(
+            name: 'FORCE_ROLLBACK_TEST',
+            defaultValue: false,
+            description: 'Force one health-check failure to test automatic rollback'
+        )
+    }
 
     options {
         timestamps()
@@ -84,6 +85,7 @@ pipeline {
         stage('Deploy with Docker Compose') {
             steps {
                 script {
+
                     def backendImage = sh(
                         script: "docker inspect --format='{{.Config.Image}}' space-project-backend-1",
                         returnStdout: true
@@ -140,15 +142,13 @@ pipeline {
             }
         }
 
-            stage('Application Health Check') {
-                steps {
-                  script {
-                     if (params.FORCE_ROLLBACK_TEST) {
-                         error('Intentional failure: testing automatic rollback')
-            }
-        }
-
-        sh '''
+        stage('Application Health Check') {
+            steps {
+                script {
+                    if (params.FORCE_ROLLBACK_TEST) {
+                        error('Intentional failure: testing automatic rollback')
+                    }
+                }
 
                 sh '''
                     set -eu
@@ -156,6 +156,7 @@ pipeline {
                     echo "Checking Space Science application..."
 
                     for attempt in $(seq 1 30); do
+
                         if curl -fsS http://localhost/api/contact >/dev/null; then
                             echo "Application health check successful!"
                             exit 0
@@ -168,6 +169,7 @@ pipeline {
                     echo "Application health check failed."
 
                     docker compose -p space-project ps
+
                     docker compose -p space-project \
                         logs --tail=60 backend || true
 
@@ -178,12 +180,14 @@ pipeline {
     }
 
     post {
+
         success {
             echo 'Space Science CI/CD pipeline completed successfully!'
         }
 
         failure {
             script {
+
                 if (env.DEPLOYMENT_STARTED == 'true' &&
                     env.PREVIOUS_IMAGE_TAG?.trim()) {
 
@@ -195,6 +199,7 @@ pipeline {
                             variable: 'DB_PASSWORD'
                         )
                     ]) {
+
                         sh '''
                             set -eu
                             umask 077
@@ -220,17 +225,20 @@ pipeline {
                         echo "Checking rollback health..."
 
                         for attempt in $(seq 1 30); do
+
                             if curl -fsS http://localhost/api/contact >/dev/null; then
                                 echo "Rollback successful!"
                                 exit 0
                             fi
 
+                            echo "Rollback attempt $attempt..."
                             sleep 5
                         done
 
                         echo "WARNING: Rollback health check failed."
 
                         docker compose -p space-project ps
+
                         docker compose -p space-project \
                             logs --tail=60 backend || true
 
@@ -248,3 +256,4 @@ pipeline {
         }
     }
 }
+
