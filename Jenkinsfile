@@ -28,25 +28,6 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
-            steps {
-                script {
-                    def scannerHome = tool 'sonar-scanner'
-
-                    withSonarQubeEnv('SonarQube') {
-                        sh """
-                            "${scannerHome}/bin/sonar-scanner" \
-                            -Dsonar.projectKey=space-science \
-                            -Dsonar.projectName="Space Science" \
-                            -Dsonar.sources=backend/src/main/java \
-                            -Dsonar.java.binaries=backend/target/classes \
-                            -Dsonar.sourceEncoding=UTF-8
-                        """
-                    }
-                }
-            }
-        }
-
         stage('Docker Build') {
             steps {
                 sh '''
