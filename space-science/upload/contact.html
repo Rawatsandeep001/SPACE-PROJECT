@@ -10,6 +10,7 @@
 	<script src="js/mobile.js" type="text/javascript"></script>
 </head>
 <body>
+  <script src="js/contact.js"></script>
 	<div id="page">
 		<div id="header">
 			<div>
@@ -48,12 +49,14 @@
 				<div class="contact">
 					<h1>Contact</h1>
 					<h2>DO NOT HESITATE TO CONTACT US</h2>
-					<form action="index.html">
-						<input type="text" name="Name" value="Name" onblur="this.value=!this.value?'Name':this.value;" onfocus="this.select()" onclick="this.value='';">
-						<input type="text" name="Email Address" value="Email Address" onblur="this.value=!this.value?'Email Address':this.value;" onfocus="this.select()" onclick="this.value='';">
-						<input type="text" name="Subject" value="Subject" onblur="this.value=!this.value?'Subject':this.value;" onfocus="this.select()" onclick="this.value='';">
-						<textarea name="message" cols="50" rows="7">Message</textarea>
-						<input type="submit" value="Send" id="submit">
+					<form id="contactForm">
+						<input type="text" id="name" name="name" placeholder="Name" required>
+						<input type="email" id="email" name="email" placeholder="Email Address" required>
+                                                <input type="text" id="subject" name="subject" placeholder="Subject">
+                                                <textarea id="message" name="message" cols="50" rows="7" placeholder="Message" required></textarea>
+                                                <input type="submit" value="Send" id="submit">
+                                                <p id="formStatus"></p>
+
 					</form>
 				</div>
 			</div>

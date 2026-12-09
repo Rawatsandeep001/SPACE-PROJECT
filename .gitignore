@@ -1,0 +1,25 @@
+# Maven build files
+**/target/
+
+# Application logs
+*.log
+logs/
+
+# Environment files and secrets
+.env
+.env.*
+
+# Allow example environment file
+!.env.example
+
+# Backup files
+*.backup
+*.bak
+*~
+
+# IDE files
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
