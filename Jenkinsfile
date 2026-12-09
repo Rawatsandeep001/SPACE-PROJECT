@@ -76,29 +76,59 @@ pipeline {
 
         stage('Deploy with Docker Compose') {
             steps {
-                withCredentials([
-                    string(
-                        credentialsId: 'space-db-password',
-                        variable: 'DB_PASSWORD'
+                script {
+                    def backendImage = sh(
+                        script: "docker inspect --format='{{.Config.Image}}' space-project-backend-1",
+                        returnStdout: true
+                    ).trim()
+
+                    def frontendImage = sh(
+                        script: "docker inspect --format='{{.Config.Image}}' space-project-frontend-1",
+                        returnStdout: true
+                    ).trim()
+
+                    def backendTag = backendImage.substring(
+                        backendImage.lastIndexOf(':') + 1
                     )
-                ]) {
-                    sh '''
-                        set -eu
-                        umask 077
 
-                        printf '%s\n' \
-                            'POSTGRES_DB=space_science' \
-                            'POSTGRES_USER=space_user' \
-                            "POSTGRES_PASSWORD=$DB_PASSWORD" > .env
+                    def frontendTag = frontendImage.substring(
+                        frontendImage.lastIndexOf(':') + 1
+                    )
 
-                        export IMAGE_TAG="$BUILD_NUMBER"
+                    if (backendTag != frontendTag) {
+                        error('Backend and frontend image versions do not match!')
+                    }
 
-                        docker compose \
-                            -p space-project \
-                            --env-file .env \
-                            -f docker-compose.yml \
-                            up -d --pull always
-                    '''
+                    env.PREVIOUS_IMAGE_TAG = backendTag
+                    env.DEPLOYMENT_STARTED = 'true'
+
+                    echo "Previous working version: ${env.PREVIOUS_IMAGE_TAG}"
+                    echo "New deployment version: ${env.BUILD_NUMBER}"
+
+                    withCredentials([
+                        string(
+                            credentialsId: 'space-db-password',
+                            variable: 'DB_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            set -eu
+                            umask 077
+
+                            printf '%s\n' \
+                                'POSTGRES_DB=space_science' \
+                                'POSTGRES_USER=space_user' \
+                                "POSTGRES_PASSWORD=$DB_PASSWORD" > .env
+
+                            export IMAGE_TAG="$BUILD_NUMBER"
+
+                            docker compose \
+                                -p space-project \
+                                --env-file .env \
+                                -f docker-compose.yml \
+                                up -d --pull always
+                        '''
+                    }
                 }
             }
         }
@@ -120,8 +150,9 @@ pipeline {
                         sleep 5
                     done
 
-                    docker compose -p space-project ps
+                    echo "Application health check failed."
 
+                    docker compose -p space-project ps
                     docker compose -p space-project \
                         logs --tail=60 backend || true
 
@@ -132,16 +163,73 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'rm -f .env || true'
-        }
-
         success {
             echo 'Space Science CI/CD pipeline completed successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check the Console Output.'
+            script {
+                if (env.DEPLOYMENT_STARTED == 'true' &&
+                    env.PREVIOUS_IMAGE_TAG?.trim()) {
+
+                    echo "Rolling back to version ${env.PREVIOUS_IMAGE_TAG}"
+
+                    withCredentials([
+                        string(
+                            credentialsId: 'space-db-password',
+                            variable: 'DB_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            set -eu
+                            umask 077
+
+                            printf '%s\n' \
+                                'POSTGRES_DB=space_science' \
+                                'POSTGRES_USER=space_user' \
+                                "POSTGRES_PASSWORD=$DB_PASSWORD" > .env
+
+                            export IMAGE_TAG="$PREVIOUS_IMAGE_TAG"
+
+                            docker compose \
+                                -p space-project \
+                                --env-file .env \
+                                -f docker-compose.yml \
+                                up -d --pull always
+                        '''
+                    }
+
+                    sh '''
+                        set -eu
+
+                        echo "Checking rollback health..."
+
+                        for attempt in $(seq 1 30); do
+                            if curl -fsS http://localhost/api/contact >/dev/null; then
+                                echo "Rollback successful!"
+                                exit 0
+                            fi
+
+                            sleep 5
+                        done
+
+                        echo "WARNING: Rollback health check failed."
+
+                        docker compose -p space-project ps
+                        docker compose -p space-project \
+                            logs --tail=60 backend || true
+
+                        exit 1
+                    '''
+
+                } else {
+                    echo 'Rollback skipped: deployment was not started or previous version is unavailable.'
+                }
+            }
+        }
+
+        cleanup {
+            sh 'rm -f .env || true'
         }
     }
 }
