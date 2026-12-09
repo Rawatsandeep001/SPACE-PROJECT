@@ -1,12 +1,11 @@
-cd ~/SPACE-PROJECT
 
-cat > Jenkinsfile <<'EOF'
 pipeline {
     agent any
 
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
     }
 
     environment {
@@ -17,10 +16,7 @@ pipeline {
 
         stage('Git Checkout') {
             steps {
-                giti(
-                    branch: 'main',
-                    url: 'https://github.com/Rawatsandeep001/SPACE-PROJECT.git'
-               )
+                checkout scm
             }
         }
 
@@ -109,7 +105,7 @@ pipeline {
                         set -eu
                         umask 077
 
-                        printf '%s\\n' \
+                        printf '%s\n' \
                             'POSTGRES_DB=space_science' \
                             'POSTGRES_USER=space_user' \
                             "POSTGRES_PASSWORD=$DB_PASSWORD" > .env
@@ -143,8 +139,6 @@ pipeline {
                         sleep 5
                     done
 
-                    echo "Application health check failed."
-
                     docker compose -p space-project ps
 
                     docker compose -p space-project \
@@ -166,8 +160,7 @@ pipeline {
         }
 
         failure {
-            echo 'Pipeline failed. Please check the Jenkins console output.'
+            echo 'Pipeline failed. Check the Console Output.'
         }
     }
 }
-EOF
