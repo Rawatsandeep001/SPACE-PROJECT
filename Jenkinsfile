@@ -1,6 +1,13 @@
-
 pipeline {
     agent any
+
+    parameters {
+    booleanParam(
+        name: 'FORCE_ROLLBACK_TEST',
+        defaultValue: false,
+        description: 'Force one health-check failure to test automatic rollback'
+    )
+}
 
     options {
         timestamps()
@@ -133,8 +140,16 @@ pipeline {
             }
         }
 
-        stage('Application Health Check') {
-            steps {
+            stage('Application Health Check') {
+                steps {
+                  script {
+                     if (params.FORCE_ROLLBACK_TEST) {
+                         error('Intentional failure: testing automatic rollback')
+            }
+        }
+
+        sh '''
+
                 sh '''
                     set -eu
 
