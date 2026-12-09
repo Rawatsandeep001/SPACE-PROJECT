@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
 
   backend:
-    image: space-science-backend:v2
+    image: ${DOCKER_REGISTRY:-192.168.73.128:8082}/space-science-backend:${IMAGE_TAG:-v2}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       DB_USERNAME: ${POSTGRES_USER}
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: space-science-frontend:v2
+    image: ${DOCKER_REGISTRY:-192.168.73.128:8082}/space-science-frontend:${IMAGE_TAG:-v2}
     ports:
       - "80:80"
     depends_on:
